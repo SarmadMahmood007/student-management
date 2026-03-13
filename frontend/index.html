@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .home-tag {
+      display: inline-block;
+      background: rgba(79,142,247,.1);
+      border: 1px solid rgba(79,142,247,.25);
+      color: var(--accent);
+      font-size: .8rem; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      padding: 6px 14px; border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+      gap: 20px; margin-top: 48px;
+    }
+    .feature-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px;
+      text-decoration: none; color: inherit; display: block;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--glow); border-color: var(--accent);
+    }
+    .feature-icon { font-size: 2.2rem; margin-bottom: 16px; display: block; }
+    .feature-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;
+    }
+    .feature-card p { color: var(--muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html">Student<span>MS</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="add.html">Add Student</a></li>
+      <li><a href="view.html">View Records</a></li>
+      <li><a href="manage.html">Manage</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="home-tag">Mini Management System</div>
+  <h1>Student Management<br>System</h1>
+  <p>Add, view, update and delete student records — powered by PHP & MySQL</p>
+</div>
+
+<div class="section">
+  <div class="stats">
+    <div class="stat-card">
+      <div class="label">Total Students</div>
+      <div class="value" id="totalCount">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Database</div>
+      <div class="value" style="font-size:1rem;padding-top:10px;color:var(--accent)">student_management</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Table</div>
+      <div class="value" style="font-size:1rem;padding-top:10px;color:var(--accent2)">students</div>
+    </div>
+  </div>
+
+  <div class="hero-grid">
+    <a class="feature-card" href="add.html">
+      <span class="feature-icon">➕</span>
+      <h3>Add Student</h3>
+      <p>Insert a new student record with name, email, course and phone number.</p>
+    </a>
+    <a class="feature-card" href="view.html">
+      <span class="feature-icon">📋</span>
+      <h3>View Records</h3>
+      <p>Browse all registered students in a live table from the database.</p>
+    </a>
+    <a class="feature-card" href="manage.html">
+      <span class="feature-icon">⚙️</span>
+      <h3>Manage Records</h3>
+      <p>Edit existing student information or permanently delete records.</p>
+    </a>
+  </div>
+</div>
+
+<footer><p>Student Management System &nbsp;·&nbsp; PHP + MySQL + HTML/CSS &nbsp;·&nbsp; XAMPP</p></footer>
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+  (async () => {
+    try {
+      const data = await apiFetch("/read_students.php");
+      document.getElementById("totalCount").textContent =
+        data.success ? data.count : "N/A";
+    } catch (e) {
+      document.getElementById("totalCount").textContent = "N/A";
+    }
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Student · SMS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html">Student<span>MS</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="add.html" class="active">Add Student</a></li>
+      <li><a href="view.html">View Records</a></li>
+      <li><a href="manage.html">Manage</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <h1>Add New Student</h1>
+  <p>Fill in the form below to insert a new record into the database</p>
+</div>
+
+<div class="section">
+  <div style="max-width:640px;margin:0 auto;">
+    <div class="card">
+      <p class="section-title"><span class="dot"></span> Student Information</p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="e.g. Alice Johnson" />
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="text" id="phone" placeholder="e.g. 012-3456789" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="alice@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="course">Course / Subject</label>
+        <input type="text" id="course" placeholder="e.g. Computer Science" />
+      </div>
+
+      <hr class="divider" />
+      <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+        <button class="btn btn-primary" onclick="addStudent()">➕ Add Student</button>
+      </div>
+    </div>
+
+    <div id="preview" style="display:none;margin-top:24px;">
+      <div class="card" style="border-left:3px solid var(--success);">
+        <p class="section-title">
+          <span class="dot" style="background:var(--success)"></span> Last Added Record
+        </p>
+        <table style="width:100%">
+          <tbody id="previewBody"></tbody>
+        </table>
+        <div style="margin-top:16px;">
+          <a href="view.html" class="btn btn-ghost btn-sm">View All Records →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer><p>Student Management System · PHP + MySQL</p></footer>
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+  async function addStudent() {
+    const name   = document.getElementById("name").value.trim();
+    const email  = document.getElementById("email").value.trim();
+    const course = document.getElementById("course").value.trim();
+    const phone  = document.getElementById("phone").value.trim();
+
+    if (!name || !email || !course || !phone) {
+      showToast("Please fill in all fields.", "error");
+      return;
+    }
+    try {
+      const data = await apiFetch("/create_student.php", "POST",
+        { student_name: name, email, course, phone });
+
+      if (data.success) {
+        showToast("Student added! ID: " + data.student_id);
+        showPreview({ student_id: data.student_id, student_name: name, email, course, phone });
+        clearForm();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch (e) {
+      showToast("Connection error. Is XAMPP running?", "error");
+    }
+  }
+
+  function clearForm() {
+    ["name","email","course","phone"].forEach(id =>
+      document.getElementById(id).value = "");
+  }
+
+  function showPreview(s) {
+    document.getElementById("preview").style.display = "block";
+    document.getElementById("previewBody").innerHTML = `
+      <tr><td style="color:var(--muted);width:40%">Student ID</td><td>${s.student_id}</td></tr>
+      <tr><td style="color:var(--muted)">Name</td>  <td>${s.student_name}</td></tr>
+      <tr><td style="color:var(--muted)">Email</td> <td>${s.email}</td></tr>
+      <tr><td style="color:var(--muted)">Course</td><td>${s.course}</td></tr>
+      <tr><td style="color:var(--muted)">Phone</td> <td>${s.phone}</td></tr>
+    `;
+  }
+</script>
+</body>
+</html>

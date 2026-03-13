@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Records · SMS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="index.html">Student<span>MS</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="add.html">Add Student</a></li>
+      <li><a href="view.html">View Records</a></li>
+      <li><a href="manage.html" class="active">Manage</a></li>
+    </ul>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <h1>Manage Records</h1>
+  <p>Edit or delete existing student records</p>
+</div>
+
+<div class="section">
+  <div class="card" style="padding:0;">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);" class="flex-between">
+      <p class="section-title" style="margin:0"><span class="dot"></span> All Students</p>
+      <button class="btn btn-ghost btn-sm" onclick="loadStudents()">↺ Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Email</th>
+            <th>Course</th><th>Phone</th>
+            <th style="text-align:center">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="6" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Edit Student</span>
+      <button class="modal-close" onclick="closeEdit()">×</button>
+    </div>
+    <input type="hidden" id="editId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="editName" />
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="text" id="editPhone" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="editEmail" />
+    </div>
+    <div class="form-group">
+      <label>Course</label>
+      <input type="text" id="editCourse" />
+    </div>
+    <hr class="divider" style="margin:20px 0" />
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost"   onclick="closeEdit()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <span class="modal-title">Confirm Delete</span>
+      <button class="modal-close" onclick="closeDelete()">×</button>
+    </div>
+    <p style="color:var(--muted);margin-bottom:8px;">You are about to permanently delete:</p>
+    <p id="deleteTarget" style="font-weight:600;margin-bottom:16px;"></p>
+    <p style="color:var(--danger);font-size:.85rem;margin-bottom:24px;">This action cannot be undone.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-ghost"  onclick="closeDelete()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete Record</button>
+    </div>
+  </div>
+</div>
+
+<footer><p>Student Management System · PHP + MySQL</p></footer>
+<div id="toast"></div>
+
+<script src="js/api.js"></script>
+<script>
+  let deleteId = null;
+
+  async function loadStudents() {
+    try {
+      const data = await apiFetch("/read_students.php");
+      const tbody = document.getElementById("tableBody");
+      if (!data.success || !data.students.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">No records. <a href="add.html" style="color:var(--accent)">Add one?</a></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.students.map(s => `
+        <tr>
+          <td><span class="badge">#${s.student_id}</span></td>
+          <td>${esc(s.student_name)}</td>
+          <td style="color:var(--muted)">${esc(s.email)}</td>
+          <td>${esc(s.course)}</td>
+          <td>${esc(s.phone)}</td>
+          <td style="text-align:center;white-space:nowrap;">
+            <button class="btn btn-ghost btn-sm"
+              onclick="openEdit(${s.student_id},'${esc(s.student_name)}','${esc(s.email)}','${esc(s.course)}','${esc(s.phone)}')">
+              ✏ Edit
+            </button>
+            &nbsp;
+            <button class="btn btn-danger btn-sm"
+              onclick="openDelete(${s.student_id},'${esc(s.student_name)}')">
+              🗑 Delete
+            </button>
+          </td>
+        </tr>`).join("");
+    } catch(e) {
+      document.getElementById("tableBody").innerHTML =
+        `<tr><td colspan="6" class="empty">⚠ Cannot connect. Is XAMPP running?</td></tr>`;
+    }
+  }
+
+  // ── Edit ──────────────────────────────────────────────
+  function openEdit(id, name, email, course, phone) {
+    document.getElementById("editId").value     = id;
+    document.getElementById("editName").value   = name;
+    document.getElementById("editEmail").value  = email;
+    document.getElementById("editCourse").value = course;
+    document.getElementById("editPhone").value  = phone;
+    document.getElementById("editModal").classList.add("open");
+  }
+  function closeEdit() {
+    document.getElementById("editModal").classList.remove("open");
+  }
+  async function saveEdit() {
+    const payload = {
+      student_id:   parseInt(document.getElementById("editId").value),
+      student_name: document.getElementById("editName").value.trim(),
+      email:        document.getElementById("editEmail").value.trim(),
+      course:       document.getElementById("editCourse").value.trim(),
+      phone:        document.getElementById("editPhone").value.trim(),
+    };
+    if (!payload.student_name || !payload.email || !payload.course || !payload.phone) {
+      showToast("All fields are required.", "error"); return;
+    }
+    try {
+      const data = await apiFetch("/update_student.php", "PUT", payload);
+      if (data.success) {
+        showToast("Record updated successfully.");
+        closeEdit(); loadStudents();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch(e) { showToast("Connection error.", "error"); }
+  }
+
+  // ── Delete ────────────────────────────────────────────
+  function openDelete(id, name) {
+    deleteId = id;
+    document.getElementById("deleteTarget").textContent = `#${id} — ${name}`;
+    document.getElementById("deleteModal").classList.add("open");
+  }
+  function closeDelete() {
+    document.getElementById("deleteModal").classList.remove("open");
+    deleteId = null;
+  }
+  async function confirmDelete() {
+    if (!deleteId) return;
+    try {
+      const data = await apiFetch("/delete_student.php", "DELETE", { student_id: deleteId });
+      if (data.success) {
+        showToast("Record deleted.");
+        closeDelete(); loadStudents();
+      } else {
+        showToast(data.message, "error");
+      }
+    } catch(e) { showToast("Connection error.", "error"); }
+  }
+
+  // Close modals on overlay click
+  document.querySelectorAll(".modal-overlay").forEach(o =>
+    o.addEventListener("click", e => {
+      if (e.target === o) { closeEdit(); closeDelete(); }
+    })
+  );
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/'/g,"&#39;").replace(/"/g,"&quot;");
+  }
+
+  loadStudents();
+</script>
+</body>
+</html>
